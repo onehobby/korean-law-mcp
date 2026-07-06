@@ -5,6 +5,8 @@ from typing import Optional
 
 import httpx
 from mcp.server.fastmcp import FastMCP
+from starlette.requests import Request
+from starlette.responses import JSONResponse
 
 
 def get_law_oc(oc: Optional[str] = None) -> Optional[str]:
@@ -40,6 +42,16 @@ mcp = FastMCP(
     stateless_http=True,
     json_response=True,
 )
+
+
+@mcp.custom_route("/", methods=["GET"], include_in_schema=False)
+async def root(_request: Request) -> JSONResponse:
+    return JSONResponse({"status": "ok", "server": "korean-law-python-mcp"})
+
+
+@mcp.custom_route("/health", methods=["GET"], include_in_schema=False)
+async def health(_request: Request) -> JSONResponse:
+    return JSONResponse({"status": "ok"})
 
 
 @mcp.tool()
