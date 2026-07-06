@@ -1,16 +1,10 @@
 #!/usr/bin/env python3
 
-import contextlib
 import os
 from typing import Optional
 
 import httpx
-import uvicorn
 from mcp.server.fastmcp import FastMCP
-from starlette.applications import Starlette
-from starlette.middleware.cors import CORSMiddleware
-from starlette.responses import JSONResponse
-from starlette.routing import Mount, Route
 
 
 def get_law_oc(oc: Optional[str] = None) -> Optional[str]:
@@ -41,6 +35,8 @@ def law_api_base() -> str:
 
 mcp = FastMCP(
     "korean-law-python-mcp",
+    host="0.0.0.0",
+    port=8080,
     stateless_http=True,
     json_response=True,
 )
@@ -152,33 +148,5 @@ async def get_law_service_raw(
     }
 
 
-async def health(request):
-    return JSONResponse({"status": "ok"})
-
-
-@contextlib.asynccontextmanager
-async def lifespan(app):
-    async with mcp.session_manager.run():
-        yield
-
-
-app = Starlette(
-    routes=[
-        Route("/health", health, methods=["GET"]),
-        Mount("/", app=mcp.streamable_http_app()),
-    ],
-    lifespan=lifespan,
-)
-
-app = CORSMiddleware(
-    app,
-    allow_origins=["*"],
-    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
-    allow_headers=["*"],
-    expose_headers=["Mcp-Session-Id"],
-)
-
-
 if __name__ == "__main__":
-    port = int(os.getenv("PORT", "8080"))
-    uvicorn.run(app, host="0.0.0.0", port=port)
+    mcp.run(transport="streamable-http")
